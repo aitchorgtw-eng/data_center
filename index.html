@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地區醫院健康台灣深耕計畫 - 雲原生數據中台導入方案</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .arch-box {
+            transition: all 0.3s ease;
+        }
+        .arch-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border-color: #2563eb;
+        }
+        .arch-line {
+            background-image: linear-gradient(to right, #94a3b8 50%, rgba(255,255,255,0) 0%);
+            background-position: bottom;
+            background-size: 10px 2px;
+            background-repeat: repeat-x;
+        }
+        .nav-active {
+            color: #1d4ed8;
+            border-bottom: 2px solid #1d4ed8;
+        }
+        .tab-active {
+            background-color: #EFF6FF;
+            border-left: 4px solid #2563EB;
+            color: #1E3A8A;
+            font-weight: 600;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e40af',
+                        secondary: '#0f766e',
+                        accent: '#ea580c',
+                        surface: '#f8fafc',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-surface text-slate-800 font-sans antialiased">
+
+    <!-- Chosen Palette: 專業沉穩醫療藍 (Professional Medical Blue - Slate/Blue/Teal) -->
+    <!-- Application Structure Plan: 本 SPA 採用「數位轉型提案儀表板」的結構。考量受眾為衛福部審查委員與醫院高層，首頁以視覺化、重點式呈現計畫亮點（Hero Section），接著說明背景痛點，再切入核心解決方案（以互動式架構圖展示寬橋數據中台與K8s/DataMesh技術），隨後展開三階段執行計畫，最後以數據圖表（Chart.js）具體量化預期效益。此結構打破傳統公文式計畫書的冗長，將艱澀的雲原生技術與政策目標（智慧醫療、數據共享）轉化為直觀的互動體驗，強化提案說服力。 -->
+    <!-- Visualization & Content Choices: 
+        1. 系統架構圖 -> 呈現寬橋數據中台技術堆疊 -> 使用 HTML/CSS Grid 與 Hover 互動 -> 避免複雜圖紙，讓非技術長官能透過點擊了解 K8s/CDC/FHIR 的具體功能 -> HTML/CSS (NO SVG)。
+        2. 階段執行計畫 -> 呈現 114-118 年三階段時程 -> 使用互動式垂直頁籤 -> 清晰劃分階段任務，避免文字堆疊 -> HTML/JS。
+        3. 預期效益評估 -> 量化導入前後差異 -> 使用 Chart.js (長條圖、甜甜圈圖、折線圖) -> 具體展現報表產出時間縮短、資料整合率提升等 KPI，符合 SMART 原則 -> Chart.js。
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <nav class="fixed w-full bg-white/90 backdrop-blur-md shadow-sm z-50 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl mr-2 text-primary font-bold">✚</span>
+                    <span class="font-bold text-xl text-slate-900 tracking-tight">ＯＯ地區醫院</span>
+                </div>
+                <div class="hidden md:flex space-x-8 items-center">
+                    <a href="#overview" class="text-sm font-medium text-slate-600 hover:text-primary transition-colors">計畫總覽</a>
+                    <a href="#architecture" class="text-sm font-medium text-slate-600 hover:text-primary transition-colors">中台架構</a>
+                    <a href="#implementation" class="text-sm font-medium text-slate-600 hover:text-primary transition-colors">執行階段</a>
+                    <a href="#benefits" class="text-sm font-medium text-slate-600 hover:text-primary transition-colors">預期效益</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <header id="overview" class="pt-28 pb-16 md:pt-36 md:pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div class="text-center max-w-4xl mx-auto">
+            <div class="inline-block px-4 py-1.5 rounded-full bg-blue-100 text-blue-800 font-semibold text-sm mb-6 tracking-wide shadow-sm">
+                對接「健康台灣深耕計畫」：導入智慧科技醫療
+            </div>
+            <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-slate-900 leading-tight mb-8">
+                建置雲原生數據與應用中台 <br class="hidden md:block" />
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary to-teal-500">驅動次世代地區醫療轉型</span>
+            </h1>
+            <p class="text-lg md:text-xl text-slate-600 mb-10 leading-relaxed">
+                本計畫旨在導入【寬橋】數據中台，透過整合多元資料庫與應用系統，結合 Kubernetes 等雲原生技術，採用容器化部署與動態資源調度機制，徹底解決醫療數據孤島問題，打造具備高彈性與擴充性的次世代資料與應用基礎架構。
+            </p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <a href="#architecture" class="px-8 py-3.5 rounded-lg bg-primary text-white font-medium hover:bg-blue-800 transition-colors shadow-lg shadow-blue-500/30 text-center">
+                    探索核心架構
+                </a>
+                <a href="#implementation" class="px-8 py-3.5 rounded-lg bg-white text-slate-700 font-medium border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-colors shadow-sm text-center">
+                    檢視執行時程
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <section class="py-16 bg-white border-t border-slate-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                <div class="p-6 rounded-2xl bg-slate-50 border border-slate-100 hover:shadow-md transition-shadow">
+                    <div class="text-4xl mb-4">🏛️</div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">打破數據孤島</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed">整合院內 HIS, LIS, PACS 等異質系統，建立標準化醫療數據湖，實現跨部門資訊無縫流通。</p>
+                </div>
+                <div class="p-6 rounded-2xl bg-slate-50 border border-slate-100 hover:shadow-md transition-shadow">
+                    <div class="text-4xl mb-4">☁️</div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">雲原生架構升級</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed">導入 Kubernetes 容器化技術與 DataMesh 理念，確保系統具備高可用性、彈性擴展與模組化管理能力。</p>
+                </div>
+                <div class="p-6 rounded-2xl bg-slate-50 border border-slate-100 hover:shadow-md transition-shadow">
+                    <div class="text-4xl mb-4">📊</div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">數據賦能決策</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed">建立自助式 BI (Business Intelligence) 與資料治理平台，提供管理層即時、準確的營運與醫療決策依據。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="architecture" class="py-20 bg-slate-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-12">
+                <h2 class="text-3xl font-bold text-slate-900 mb-4">核心解決方案：【寬橋】數據中台架構</h2>
+                <p class="text-lg text-slate-600 max-w-3xl">
+                    本區塊展示本計畫擬導入之技術架構。透過建立統一的數據與應用中台，我們將底層複雜的醫療系統與上層的智慧應用解耦，實現「標準化接入、統一治理、自助式取用」的新一代 IT 運營模式。請點擊或懸停於架構圖元件以查看技術細節。
+                </p>
+            </div>
+
+            <div class="flex flex-col lg:flex-row gap-8 items-start">
+                <div class="w-full lg:w-2/3 bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex flex-col sm:flex-row justify-between items-stretch gap-4">
+                        
+                        <div class="flex flex-col gap-3 w-full sm:w-1/4 justify-center">
+                            <div class="text-center font-semibold text-slate-500 text-sm mb-2">資料源 (Sources)</div>
+                            <div class="arch-box bg-slate-100 border border-slate-300 rounded-lg p-4 text-center cursor-pointer" onclick="updateArchDetails('his')">
+                                <span class="font-bold text-slate-700">HIS 系統</span>
+                            </div>
+                            <div class="arch-box bg-slate-100 border border-slate-300 rounded-lg p-4 text-center cursor-pointer" onclick="updateArchDetails('lis')">
+                                <span class="font-bold text-slate-700">LIS / NIS</span>
+                            </div>
+                            <div class="arch-box bg-slate-100 border border-slate-300 rounded-lg p-4 text-center cursor-pointer" onclick="updateArchDetails('pacs')">
+                                <span class="font-bold text-slate-700">PACS 系統</span>
+                            </div>
+                        </div>
+
+                        <div class="hidden sm:flex flex-col justify-center w-8 items-center">
+                            <div class="w-full h-0.5 arch-line mb-1"></div>
+                            <div class="text-slate-400">➔</div>
+                            <div class="w-full h-0.5 arch-line mt-1"></div>
+                        </div>
+
+                        <div class="flex flex-col gap-4 w-full sm:w-2/4 justify-center relative">
+                            <div class="absolute -inset-4 bg-blue-50 border-2 border-blue-200 rounded-xl -z-10"></div>
+                            <div class="text-center font-bold text-primary text-lg mb-1">【寬橋】雲原生數據中台</div>
+                            
+                            <div class="arch-box bg-white border-2 border-blue-400 rounded-lg p-4 text-center shadow-sm cursor-pointer" onclick="updateArchDetails('integration')">
+                                <div class="text-xl mb-1">🔄</div>
+                                <span class="font-bold text-blue-900">資料整合層</span>
+                                <div class="text-xs text-slate-500 mt-1">CDC / API 閘道器</div>
+                            </div>
+                            
+                            <div class="arch-box bg-white border-2 border-teal-400 rounded-lg p-4 text-center shadow-sm cursor-pointer" onclick="updateArchDetails('mesh')">
+                                <div class="text-xl mb-1">🕸️</div>
+                                <span class="font-bold text-teal-900">DataMesh 治理架構</span>
+                                <div class="text-xs text-slate-500 mt-1">標準資料模型 / FHIR</div>
+                            </div>
+
+                            <div class="arch-box bg-white border-2 border-indigo-400 rounded-lg p-4 text-center shadow-sm cursor-pointer" onclick="updateArchDetails('k8s')">
+                                <div class="text-xl mb-1">🚢</div>
+                                <span class="font-bold text-indigo-900">基礎架構層</span>
+                                <div class="text-xs text-slate-500 mt-1">Kubernetes 容器化部署</div>
+                            </div>
+                        </div>
+
+                        <div class="hidden sm:flex flex-col justify-center w-8 items-center">
+                            <div class="w-full h-0.5 arch-line mb-1"></div>
+                            <div class="text-slate-400">➔</div>
+                            <div class="w-full h-0.5 arch-line mt-1"></div>
+                        </div>
+
+                        <div class="flex flex-col gap-3 w-full sm:w-1/4 justify-center">
+                            <div class="text-center font-semibold text-slate-500 text-sm mb-2">智慧應用 (Apps)</div>
+                            <div class="arch-box bg-orange-50 border border-orange-200 rounded-lg p-4 text-center cursor-pointer" onclick="updateArchDetails('bi')">
+                                <span class="font-bold text-orange-800">自助 BI 報表</span>
+                            </div>
+                            <div class="arch-box bg-orange-50 border border-orange-200 rounded-lg p-4 text-center cursor-pointer" onclick="updateArchDetails('dashboard')">
+                                <span class="font-bold text-orange-800">戰情儀表板</span>
+                            </div>
+                            <div class="arch-box bg-orange-50 border border-orange-200 rounded-lg p-4 text-center cursor-pointer" onclick="updateArchDetails('ai')">
+                                <span class="font-bold text-orange-800">AI 模型介接</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="w-full lg:w-1/3 bg-white p-6 sm:p-8 rounded-2xl shadow-lg border border-primary/20 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-teal-400"></div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <span>💡</span> 技術細節說明
+                    </h3>
+                    <div id="arch-detail-content" class="text-slate-600 leading-relaxed min-h-[200px]">
+                        請點擊左側架構圖中的各個模組，以查看【寬橋】數據中台在「健康台灣深耕計畫」中的具體應用技術與效益說明。
+                        <br><br>
+                        核心目標：<strong>醫療數據共享和安全</strong>、<strong>朝智慧醫院發展</strong>。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="implementation" class="py-20 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-12">
+                <h2 class="text-3xl font-bold text-slate-900 mb-4">分階段推動策略 (114-118年)</h2>
+                <p class="text-lg text-slate-600 max-w-3xl">
+                    本專案配合「健康台灣深耕計畫」五年期程，採取敏捷式分階導入。確保地區醫院在營運不中斷的前提下，平穩過渡至次世代資料架構，逐步實現從基礎建設到數據應用的全面升級。
+                </p>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-8">
+                <div class="w-full md:w-1/4 flex flex-col gap-2 border-l-2 border-slate-200 pl-4 md:pl-0 md:border-l-0 md:border-none">
+                    <button class="text-left px-4 py-4 rounded-lg transition-all duration-200 tab-active" id="btn-phase1" onclick="switchPhase(1)">
+                        <div class="text-sm text-primary mb-1 font-bold">階段一 (114年)</div>
+                        <div class="font-medium text-lg">平台架構與環境部署</div>
+                    </button>
+                    <button class="text-left px-4 py-4 rounded-lg transition-all duration-200 text-slate-600 hover:bg-slate-50" id="btn-phase2" onclick="switchPhase(2)">
+                        <div class="text-sm text-slate-500 mb-1 font-bold">階段二 (115-116年)</div>
+                        <div class="font-medium text-lg">需求盤點與自助 BI</div>
+                    </button>
+                    <button class="text-left px-4 py-4 rounded-lg transition-all duration-200 text-slate-600 hover:bg-slate-50" id="btn-phase3" onclick="switchPhase(3)">
+                        <div class="text-sm text-slate-500 mb-1 font-bold">階段三 (117-118年)</div>
+                        <div class="font-medium text-lg">治理監控與統一入口</div>
+                    </button>
+                </div>
+
+                <div class="w-full md:w-3/4 bg-slate-50 p-8 rounded-2xl border border-slate-100 min-h-[300px]" id="phase-content-container">
+                    <div id="content-phase1" class="phase-panel block">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xl">1</div>
+                            <h3 class="text-2xl font-bold text-slate-800">完成平台架構與環境部署</h3>
+                        </div>
+                        <p class="text-slate-600 mb-6 text-lg">由資訊室主導，建立雲原生基礎環境，打通底層資料脈絡。</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                                <div class="font-bold text-slate-700 mb-2">⚙️ 軟硬體建置</div>
+                                <ul class="text-sm text-slate-600 space-y-2 list-disc list-inside">
+                                    <li>Kubernetes 叢集環境搭建</li>
+                                    <li>儲存與運算資源動態調度設定</li>
+                                    <li>中台核心系統安裝與壓力測試</li>
+                                </ul>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                                <div class="font-bold text-slate-700 mb-2">📋 標準制定</div>
+                                <ul class="text-sm text-slate-600 space-y-2 list-disc list-inside">
+                                    <li>制定資料接入規範 (API/CDC)</li>
+                                    <li>確立標準資料模型 (關聯 FHIR 格式)</li>
+                                    <li>資訊安全防護與權限架構設計</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="content-phase2" class="phase-panel hidden">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-10 h-10 rounded-full bg-secondary text-white flex items-center justify-center font-bold text-xl">2</div>
+                            <h3 class="text-2xl font-bold text-slate-800">推動報表盤點與自助 BI 分析</h3>
+                        </div>
+                        <p class="text-slate-600 mb-6 text-lg">將數據權力下放至各醫療與行政單位，培養資料驅動文化。</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                                <div class="font-bold text-slate-700 mb-2">🔍 需求盤點</div>
+                                <ul class="text-sm text-slate-600 space-y-2 list-disc list-inside">
+                                    <li>跨部門會議盤點現有手工作業報表</li>
+                                    <li>評估決策指標 (KPI) 數據源可行性</li>
+                                    <li>優先排定高價值分析主題 (如：門急診流量、健保申報異常)</li>
+                                </ul>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                                <div class="font-bold text-slate-700 mb-2">📈 自助服務上線</div>
+                                <ul class="text-sm text-slate-600 space-y-2 list-disc list-inside">
+                                    <li>導入前端自助式 BI 工具介面</li>
+                                    <li>辦理種子教師與使用者教育訓練</li>
+                                    <li>建置特定專科醫療品質分析儀表板</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="content-phase3" class="phase-panel hidden">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-10 h-10 rounded-full bg-accent text-white flex items-center justify-center font-bold text-xl">3</div>
+                            <h3 class="text-2xl font-bold text-slate-800">擴充治理模組與統一操作入口</h3>
+                        </div>
+                        <p class="text-slate-600 mb-6 text-lg">深化 DataMesh 概念，實現全面的資料治理與全院統一戰情中心。</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                                <div class="font-bold text-slate-700 mb-2">🛡️ 資料治理與監控</div>
+                                <ul class="text-sm text-slate-600 space-y-2 list-disc list-inside">
+                                    <li>建立資料血緣追蹤與品質監控機制</li>
+                                    <li>落實資料生命週期管理與歸檔策略</li>
+                                    <li>強化資安日誌稽核與異常存取示警</li>
+                                </ul>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                                <div class="font-bold text-slate-700 mb-2">🖥️ 統一入口與儀表板</div>
+                                <ul class="text-sm text-slate-600 space-y-2 list-disc list-inside">
+                                    <li>整合各單位 BI 形成全院戰情儀表板</li>
+                                    <li>提供決策者即時數據基礎 (Single Source of Truth)</li>
+                                    <li>對接 AI 模型，發展預測性醫療示警應用</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="benefits" class="py-20 bg-slate-50 border-t border-slate-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-12 text-center max-w-3xl mx-auto">
+                <h2 class="text-3xl font-bold text-slate-900 mb-4">預期效益與目標追蹤</h2>
+                <p class="text-lg text-slate-600">
+                    導入【寬橋】數據中台將為地區醫院帶來實質的營運轉變。以下視覺化圖表呈現計畫預期的績效指標 (KPI) 改善情況，直接呼應深耕計畫中「強化跨部門溝通與治理」、「優化醫療照護流程和效率」之核心目標。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-bold text-slate-800 mb-2 text-center">報表產出與資料萃取時間比較</h3>
+                    <p class="text-sm text-slate-500 text-center mb-6">解決跨系統人工拋轉耗時問題，實現即時決策</p>
+                    <div class="chart-container">
+                        <canvas id="timeComparisonChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-bold text-slate-800 mb-2 text-center">核心業務系統資料整合率預估</h3>
+                    <p class="text-sm text-slate-500 text-center mb-6">打破孤島，集中納管院內異質資料庫 (如HIS, LIS, HR)</p>
+                    <div class="chart-container">
+                        <canvas id="integrationChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 lg:col-span-2">
+                    <h3 class="text-lg font-bold text-slate-800 mb-2 text-center">五年計畫：自助 BI 使用率與 API 調用量成長趨勢</h3>
+                    <p class="text-sm text-slate-500 text-center mb-6">反映資料文化落實程度與中台系統負載動態調度能力 (K8s優勢)</p>
+                    <div class="chart-container" style="max-width: 1000px;">
+                        <canvas id="growthTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-slate-900 text-slate-400 py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm">
+            <p class="mb-2 font-semibold text-slate-300">健康台灣深耕計畫 (114-118 年度) 申請提案</p>
+            <p>本文件內容為 ＯＯ地區醫院 針對「建置數據與應用中台」項目之企劃展現。</p>
+            <div class="mt-6 text-slate-600">
+                &copy; 2026 ＯＯ地區醫院 資訊室. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const archData = {
+            'his': {
+                title: '醫療資訊系統 (HIS)',
+                icon: '🏥',
+                desc: '醫院核心作業系統，包含門診、住院、批價、病歷等大量結構化交易資料。過去往往因系統老舊或封閉，難以即時萃取資料供外部系統分析。'
+            },
+            'lis': {
+                title: '檢驗/護理系統 (LIS/NIS)',
+                icon: '🔬',
+                desc: '包含每日大量產生的檢驗數據與護理紀錄。導入中台前，與 HIS 之間的資料同步常有時間差，影響臨床即時判斷。'
+            },
+            'pacs': {
+                title: '醫療影像系統 (PACS)',
+                icon: '🖼️',
+                desc: '儲存 X 光、CT、MRI 等非結構化影像資料。透過中台標準化介面，可方便未來 AI 模型直接調用影像特徵進行判讀訓練。'
+            },
+            'integration': {
+                title: '資料整合層 (CDC)',
+                icon: '🔄',
+                desc: '採用 Change Data Capture (CDC) 技術，將前端 HIS/LIS 異動資料「低延遲、無侵入」地即時同步至中台資料湖。取代傳統夜間批次 ETL，大幅減輕前端資料庫效能負擔。'
+            },
+            'mesh': {
+                title: 'DataMesh 治理架構',
+                icon: '🕸️',
+                desc: '打破中央集權的資料倉儲，建立領域導向的資料治理。採用國際標準 HL7 FHIR 作為醫療資料交換格式，確保跨部門甚至跨院際的資料語意一致性與互通性。'
+            },
+            'k8s': {
+                title: 'Kubernetes 雲原生底層',
+                icon: '🚢',
+                desc: '所有中台微服務與資料庫皆採用容器化部署於 K8s 叢集。當遇到月底結帳或突發的大量報表查詢時，系統能自動動態擴展資源 (Auto-scaling)，確保營運不中斷。'
+            },
+            'bi': {
+                title: '自助 BI 報表',
+                icon: '📊',
+                desc: '讓醫師與行政人員透過拖拉式介面，自行產出所需之品質監測或營運報表，無需依賴資訊室重新撰寫程式，實現數據平民化。'
+            },
+            'dashboard': {
+                title: '高階戰情儀表板',
+                icon: '📈',
+                desc: '為院長與高階管理層打造，即時呈現急診雍塞度、病床空床率、健保點值預估等關鍵 KPI，提供決策即時數據基礎。'
+            },
+            'ai': {
+                title: 'AI 模型介接',
+                icon: '🤖',
+                desc: '中台提供乾淨、標準化的 API，讓第三方 AI 醫療應用（如：疾病風險預測、智慧輔助診斷）能快速且安全地存取訓練與推論資料。'
+            }
+        };
+
+        function updateArchDetails(key) {
+            const contentDiv = document.getElementById('arch-detail-content');
+            const data = archData[key];
+            
+            contentDiv.style.opacity = 0;
+            
+            setTimeout(() => {
+                contentDiv.innerHTML = `
+                    <div class="text-5xl mb-4">${data.icon}</div>
+                    <h4 class="text-xl font-bold text-slate-800 mb-3">${data.title}</h4>
+                    <p class="text-slate-600 leading-relaxed">${data.desc}</p>
+                    <div class="mt-6 pt-4 border-t border-slate-100">
+                        <span class="inline-block px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-full">健康台灣目標對應</span>
+                        <span class="inline-block mt-2 text-sm text-slate-500 block">符合「智慧科技醫療」範疇，強化資料共享與基礎建設。</span>
+                    </div>
+                `;
+                contentDiv.style.opacity = 1;
+                contentDiv.style.transition = "opacity 0.3s ease-in-out";
+            }, 150);
+        }
+
+        function switchPhase(phaseNum) {
+            for (let i = 1; i <= 3; i++) {
+                const btn = document.getElementById(`btn-phase${i}`);
+                const content = document.getElementById(`content-phase${i}`);
+                
+                if (i === phaseNum) {
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('text-slate-600', 'hover:bg-slate-50');
+                    btn.querySelector('.text-sm').classList.add('text-primary');
+                    btn.querySelector('.text-sm').classList.remove('text-slate-500');
+                    content.classList.remove('hidden');
+                    content.classList.add('block');
+                } else {
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('text-slate-600', 'hover:bg-slate-50');
+                    btn.querySelector('.text-sm').classList.remove('text-primary');
+                    btn.querySelector('.text-sm').classList.add('text-slate-500');
+                    content.classList.add('hidden');
+                    content.classList.remove('block');
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            Chart.defaults.font.family = "'Segoe UI', 'Microsoft JhengHei', sans-serif";
+            Chart.defaults.color = '#64748b';
+            
+            const ctxTime = document.getElementById('timeComparisonChart').getContext('2d');
+            new Chart(ctxTime, {
+                type: 'bar',
+                data: {
+                    labels: ['跨院區營運月報', '臨床品質指標萃取', '健保抽樣資料盤點'],
+                    datasets: [
+                        {
+                            label: '導入前 (傳統IT撈取/天)',
+                            data: [5, 7, 14],
+                            backgroundColor: '#94a3b8',
+                            borderRadius: 4
+                        },
+                        {
+                            label: '導入後 (自助BI中台/小時)',
+                            data: [0.5, 0.2, 1], 
+                            backgroundColor: '#2563eb',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) { label += ': '; }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y + (context.datasetIndex === 0 ? ' 天' : ' 小時');
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: '處理時間' }
+                        }
+                    }
+                }
+            });
+
+            const ctxInteg = document.getElementById('integrationChart').getContext('2d');
+            new Chart(ctxInteg, {
+                type: 'doughnut',
+                data: {
+                    labels: ['已整合進入中台', '規劃中 (階段二/三)', '特殊封閉系統'],
+                    datasets: [{
+                        data: [75, 20, 5],
+                        backgroundColor: ['#0f766e', '#bae6fd', '#cbd5e1'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            const ctxTrend = document.getElementById('growthTrendChart').getContext('2d');
+            new Chart(ctxTrend, {
+                type: 'line',
+                data: {
+                    labels: ['114年(建置期)', '115年(試營運)', '116年(全面上線)', '117年(優化期)', '118年(智慧延伸)'],
+                    datasets: [
+                        {
+                            label: '活躍 BI 自助分析使用者 (人)',
+                            data: [10, 50, 150, 220, 300],
+                            borderColor: '#ea580c',
+                            backgroundColor: 'rgba(234, 88, 12, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: '中台 API 每日調用次數 (萬次)',
+                            data: [2, 15, 60, 120, 250],
+                            borderColor: '#1d4ed8',
+                            backgroundColor: 'transparent',
+                            borderWidth: 3,
+                            borderDash: [5, 5],
+                            tension: 0.4,
+                            pointStyle: 'rectRot',
+                            pointRadius: 6,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    let val = context.parsed.y;
+                                    let unit = context.datasetIndex === 0 ? ' 人' : ' 萬次';
+                                    return label + ': ' + val + unit;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: { display: true, text: 'BI 使用者人數' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: { display: true, text: 'API 調用數(萬)' },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
